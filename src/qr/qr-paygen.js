@@ -402,20 +402,64 @@ export function generateSvg(options) {
   const logoAsset = logoOpt ? resolveLogoAsset(logoOpt) : null
   const hasLogo = Boolean(logoAsset)
 
-  // QR error correction: default to 'M' (15%), or 'Q' (25%) / 'H' (30%) if logo is present
-  const ecl = options.qr?.errorCorrectionLevel || (hasLogo ? 'Q' : 'M')
+  // QR error correction: default to 'M' (15%), or 'H' (30%) if logo is present
+  const ecl = options.qr?.errorCorrectionLevel || (hasLogo ? 'H' : 'M')
 
   // Generate QR matrix
   const qrData = QRCode.create(spaydString, { errorCorrectionLevel: ecl })
   const moduleCount = qrData.modules.size
   const moduleSize = qrSize / moduleCount
 
+  // Compute module-aligned center cutout for logo so no half-cut modules appear behind it
+  let clearBox = null
+  if (hasLogo && logoAsset) {
+    const rawLogoSize = logoOpt.size || 0.22
+    const desiredLogoPx =
+      rawLogoSize <= 1
+        ? qrSize * rawLogoSize
+        : Math.min(rawLogoSize, qrSize * 0.3)
+    const desiredTotalPx =
+      logoOpt.backgroundPadding !== undefined
+        ? desiredLogoPx + logoOpt.backgroundPadding * 2
+        : desiredLogoPx * 1.24
+
+    let clearModules = Math.ceil(desiredTotalPx / moduleSize)
+    if (clearModules % 2 === 0) clearModules += 1
+
+    const maxEvenCheck = Math.floor(moduleCount * 0.28)
+    const maxClearModules = Math.max(
+      3,
+      maxEvenCheck % 2 === 0 ? maxEvenCheck - 1 : maxEvenCheck
+    )
+    clearModules = Math.min(Math.max(3, clearModules), maxClearModules)
+
+    const start = Math.floor((moduleCount - clearModules) / 2)
+    const end = start + clearModules - 1
+    clearBox = {
+      start,
+      end,
+      modules: clearModules,
+      x: qrX + start * moduleSize,
+      y: qrY + start * moduleSize,
+      size: clearModules * moduleSize,
+    }
+  }
+
   const darkColor = options.qr?.color?.dark || '#09090b'
 
-  // Build SVG path for dark modules
+  // Build SVG path for dark modules, skipping the module-aligned logo cutout
   let qrPath = ''
   for (let r = 0; r < moduleCount; r++) {
     for (let c = 0; c < moduleCount; c++) {
+      if (
+        clearBox &&
+        r >= clearBox.start &&
+        r <= clearBox.end &&
+        c >= clearBox.start &&
+        c <= clearBox.end
+      ) {
+        continue
+      }
       if (qrData.modules.get(r, c)) {
         const x = qrX + c * moduleSize
         const y = qrY + r * moduleSize
@@ -510,36 +554,29 @@ export function generateSvg(options) {
     }
   }
 
-  // Build center logo badge if present
+  // Build center logo badge if present (aligned to module grid)
   let logoSvg = ''
-  if (hasLogo && logoAsset) {
-    const rawLogoSize = logoOpt.size || 0.22
-    const logoPx =
-      rawLogoSize <= 1
-        ? qrSize * rawLogoSize
-        : Math.min(rawLogoSize, qrSize * 0.35)
-
+  if (hasLogo && logoAsset && clearBox) {
     const logoBgColor =
       typeof logoOpt.background === 'string' ? logoOpt.background : '#ffffff'
-    const logoPadding =
+    const bgTotalSize = clearBox.size
+    const bgX = clearBox.x
+    const bgY = clearBox.y
+    const logoPx =
       logoOpt.backgroundPadding !== undefined
-        ? logoOpt.backgroundPadding
-        : Math.round(logoPx * 0.12)
+        ? Math.max(8, bgTotalSize - logoOpt.backgroundPadding * 2)
+        : bgTotalSize * 0.8
     const borderRadius =
       logoOpt.borderRadius !== undefined
         ? logoOpt.borderRadius
         : Math.round(logoPx * 0.2)
 
-    const centerX = qrX + qrSize / 2
-    const centerY = qrY + qrSize / 2
-    const bgTotalSize = logoPx + logoPadding * 2
-    const bgX = centerX - bgTotalSize / 2
-    const bgY = centerY - bgTotalSize / 2
+    const centerX = bgX + bgTotalSize / 2
+    const centerY = bgY + bgTotalSize / 2
     const imgX = centerX - logoPx / 2
     const imgY = centerY - logoPx / 2
 
-    // Nested square badge with hairline border for crisp aesthetics
-    const badgeSvg = `<rect x="${bgX.toFixed(2)}" y="${bgY.toFixed(2)}" width="${bgTotalSize.toFixed(2)}" height="${bgTotalSize.toFixed(2)}" rx="${borderRadius}" ry="${borderRadius}" fill="${escapeXml(logoBgColor)}" stroke="#e4e4e7" stroke-width="1.2" />`
+    const badgeSvg = `<rect x="${bgX.toFixed(2)}" y="${bgY.toFixed(2)}" width="${bgTotalSize.toFixed(2)}" height="${bgTotalSize.toFixed(2)}" rx="${borderRadius}" ry="${borderRadius}" fill="${escapeXml(logoBgColor)}" />`
 
     let assetSvg = ''
     if (logoAsset.href) {

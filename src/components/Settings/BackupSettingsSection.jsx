@@ -22,7 +22,7 @@ export default function BackupSettingsSection({
   const handleExport = async () => {
     triggerHaptic(20)
     try {
-      await onExport()
+      await onExport({ download: true })
       setExportSuccess(true)
       setTimeout(() => setExportSuccess(false), 3000)
     } catch (err) {
@@ -33,7 +33,7 @@ export default function BackupSettingsSection({
   const handleCopyJson = async () => {
     triggerHaptic(15)
     try {
-      const backup = await onExport()
+      const backup = await onExport({ download: false })
       if (backup?.jsonString && navigator.clipboard) {
         await navigator.clipboard.writeText(backup.jsonString)
         setCopied(true)
@@ -50,8 +50,12 @@ export default function BackupSettingsSection({
     const file = e.target.files?.[0]
     if (!file) return
 
-    if (!file.name.endsWith('.json')) {
+    if (
+      !file.name.toLowerCase().endsWith('.json') &&
+      file.type !== 'application/json'
+    ) {
       setImportError(t('backup.importError'))
+      e.target.value = ''
       return
     }
 
@@ -75,6 +79,10 @@ export default function BackupSettingsSection({
         setTimeout(() => setImportSuccess(false), 3000)
       } catch (err) {
         setImportError(err.message || t('backup.importError'))
+      } finally {
+        if (fileInputRef.current) {
+          fileInputRef.current.value = ''
+        }
       }
     }
     reader.readAsText(file)
@@ -126,7 +134,7 @@ export default function BackupSettingsSection({
 
         {exportSuccess && (
           <div className="text-xs text-emerald-800 font-medium bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-center">
-            {t('backup.importSuccess')}
+            {t('backup.exportSuccess')}
           </div>
         )}
       </div>

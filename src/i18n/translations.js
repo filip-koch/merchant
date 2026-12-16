@@ -102,6 +102,7 @@ export const translations = {
       customScript: 'Vlastní výpočet ceny (volitelné)',
       customScriptDesc:
         'Pokročilý JavaScript kód pro množstevní slevy nebo balíčky.',
+      missingName: 'Zadejte prosím název položky.',
       deleteConfirm: 'Opravdu chcete smazat položku {name}?',
       empty: "Žádné položky v nabídce. Klikněte na 'Přidat položku'.",
     },
@@ -124,6 +125,8 @@ export const translations = {
       deleteInstanceDesc:
         'Návrat do výchozího stavu. Vymaže veškeré produkty, události, tržby a konfiguraci.',
       deleteButton: 'Smazat data pokladny',
+      exportSuccess: 'Záloha byla úspěšně stažena.',
+      previewReady: 'Záloha je připravena k obnovení.',
       importSuccess: 'Záloha byla úspěšně obnovena.',
       importError: 'Chyba při obnově ze zálohy.',
       persistenceGranted: 'Trvalé úložiště bylo úspěšně uděleno prohlížečem.',
@@ -143,6 +146,8 @@ export const translations = {
       backToRegister: 'Zpět do pokladny',
       backToOverview: 'Zpět na přehled',
       uncategorized: 'Nezařazené',
+      uncategorizedDesc:
+        'Prodeje v tomto období se automaticky přiřadí k této události.',
       overallNetProfit: 'Celkový čistý zisk',
       revenue: 'Tržby',
       expenses: 'Výdaje',
@@ -185,6 +190,14 @@ export const translations = {
       deleteEventModalDesc:
         'Prodeje z této události se automaticky přesunou do nezařazených prodejů podle dnů.',
       deleteExpenseConfirm: 'Smazat náklad {name}?',
+      deleteSaleTooltip: 'Smazat nákup',
+      deleteSaleModalTitle: 'Smazat tento nákup?',
+      deleteSaleModalDesc:
+        'Záznam o tomto prodeji bude trvale odstraněn ze statistik.',
+      clearAll: 'Vymazat statistiky',
+      clearAllModalTitle: 'Vymazat všechny statistiky?',
+      clearAllModalDesc:
+        'Trvale odstraní veškeré zaznamenané prodeje, události a jejich výdaje. Produkty a nastavení pokladny zůstanou zachovány.',
       statusActive: 'Právě probíhá',
       statusUpcoming: 'Nadcházející',
       statusEnded: 'Ukončeno',
@@ -215,6 +228,8 @@ export const translations = {
       invalidAmount: 'Zadejte platnou kladnou částku.',
     },
     onboarding: {
+      createTab: 'Nová pokladna',
+      missingName: 'Zadejte prosím název stánku nebo podniku.',
       welcome: 'Vítejte v aplikaci Merchant',
       subtitle:
         'Blesková pokladna pro stánky, trhy a tvůrce s okamžitými platbami přes QR kód.',
@@ -329,6 +344,7 @@ export const translations = {
       customScript: 'Custom Price Calculation (optional)',
       customScriptDesc:
         'Advanced JavaScript for volume discounts or combo bundles.',
+      missingName: 'Please enter an item name.',
       deleteConfirm: 'Are you sure you want to delete item {name}?',
       empty: "No items in catalog yet. Click 'Add Item'.",
     },
@@ -351,6 +367,8 @@ export const translations = {
       deleteInstanceDesc:
         'Reset register to initial state. Permanently deletes all products, events, sales, and configuration.',
       deleteButton: 'Wipe Register Data',
+      exportSuccess: 'Backup downloaded successfully.',
+      previewReady: 'Backup is ready to restore.',
       importSuccess: 'Backup was successfully restored.',
       importError: 'Error restoring from backup file.',
       persistenceGranted: 'Persistent storage granted by browser.',
@@ -370,6 +388,8 @@ export const translations = {
       backToRegister: 'Back to register',
       backToOverview: 'Back to overview',
       uncategorized: 'Uncategorized',
+      uncategorizedDesc:
+        'Sales in this timeframe will be automatically assigned to this event.',
       overallNetProfit: 'Total Net Profit',
       revenue: 'Revenue',
       expenses: 'Expenses',
@@ -412,6 +432,14 @@ export const translations = {
       deleteEventModalDesc:
         'Sales from this event will be automatically moved into uncategorized sales by day.',
       deleteExpenseConfirm: 'Delete expense {name}?',
+      deleteSaleTooltip: 'Delete sale',
+      deleteSaleModalTitle: 'Delete this sale?',
+      deleteSaleModalDesc:
+        'This sale record will be permanently removed from statistics.',
+      clearAll: 'Clear statistics',
+      clearAllModalTitle: 'Clear all statistics?',
+      clearAllModalDesc:
+        'Permanently deletes all recorded sales, events, and event expenses. Your products and register settings will be preserved.',
       statusActive: 'Active now',
       statusUpcoming: 'Upcoming',
       statusEnded: 'Ended',
@@ -442,6 +470,8 @@ export const translations = {
       invalidAmount: 'Please enter a valid positive amount.',
     },
     onboarding: {
+      createTab: 'New Register',
+      missingName: 'Please enter a stand or business name.',
       welcome: 'Welcome to Merchant',
       subtitle:
         'Lightning-fast POS for stands, markets, and creators with instant QR code payments.',

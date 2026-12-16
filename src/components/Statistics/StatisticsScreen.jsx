@@ -25,6 +25,8 @@ export default function StatisticsScreen({ onClose }) {
     deleteEvent,
     addEventExpense,
     deleteEventExpense,
+    deleteSale,
+    clearStatistics,
   } = useMerchant()
 
   const {
@@ -43,6 +45,8 @@ export default function StatisticsScreen({ onClose }) {
   const [isEventModalOpen, setIsEventModalOpen] = useState(false)
   const [eventToEdit, setEventToEdit] = useState(null)
   const [eventToDelete, setEventToDelete] = useState(null)
+  const [saleToDelete, setSaleToDelete] = useState(null)
+  const [isClearStatsModalOpen, setIsClearStatsModalOpen] = useState(false)
   const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false)
 
   // Categorize sales across all events and uncategorized days using current language
@@ -95,6 +99,13 @@ export default function StatisticsScreen({ onClose }) {
     await deleteEventExpense(activeTab.id, expenseId)
   }
 
+  const handleClearAllStatistics = async () => {
+    triggerHaptic([60, 50, 60])
+    await clearStatistics()
+    setIsClearStatsModalOpen(false)
+    setActiveTab({ type: 'overview' })
+  }
+
   // Active view data resolution
   const activeEventData = useMemo(() => {
     if (activeTab.type !== 'event') return null
@@ -111,6 +122,20 @@ export default function StatisticsScreen({ onClose }) {
       ) || null
     )
   }, [activeTab, categorizedData])
+
+  const handleDeleteSale = async () => {
+    if (!saleToDelete) return
+    triggerHaptic([30, 40, 30])
+    await deleteSale(saleToDelete.id)
+    if (
+      activeTab.type === 'uncategorized' &&
+      activeUncategorizedData &&
+      activeUncategorizedData.sales.length <= 1
+    ) {
+      setActiveTab({ type: 'overview' })
+    }
+    setSaleToDelete(null)
+  }
 
   const getStatusLabel = (status) => {
     if (status === 'active') return t('statistics.statusActive')
@@ -522,14 +547,39 @@ export default function StatisticsScreen({ onClose }) {
                         </p>
                       </div>
 
-                      <span className="font-mono font-semibold text-sm text-zinc-900 shrink-0">
-                        {formatCurrency(sale.totalAmount)}
-                      </span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="font-mono font-semibold text-sm text-zinc-900">
+                          {formatCurrency(sale.totalAmount)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setSaleToDelete(sale)}
+                          className="p-1.5 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                          title={t('statistics.deleteSaleTooltip')}
+                          aria-label={t('statistics.deleteSaleTooltip')}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
               )}
             </div>
+
+            {/* CLEAR ALL STATISTICS */}
+            {(events.length > 0 || sales.length > 0) && (
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsClearStatsModalOpen(true)}
+                  className="w-full py-2.5 px-4 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 font-semibold text-xs transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                >
+                  <Trash2 size={14} />
+                  <span>{t('statistics.clearAll')}</span>
+                </button>
+              </div>
+            )}
           </div>
         )}
 
@@ -780,9 +830,20 @@ export default function StatisticsScreen({ onClose }) {
                         </p>
                       </div>
 
-                      <span className="font-mono font-semibold text-sm text-zinc-900 shrink-0">
-                        {formatCurrency(sale.totalAmount)}
-                      </span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="font-mono font-semibold text-sm text-zinc-900">
+                          {formatCurrency(sale.totalAmount)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setSaleToDelete(sale)}
+                          className="p-1.5 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                          title={t('statistics.deleteSaleTooltip')}
+                          aria-label={t('statistics.deleteSaleTooltip')}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -902,9 +963,20 @@ export default function StatisticsScreen({ onClose }) {
                       </p>
                     </div>
 
-                    <span className="font-mono font-semibold text-sm text-zinc-900 shrink-0">
-                      {formatCurrency(sale.totalAmount)}
-                    </span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="font-mono font-semibold text-sm text-zinc-900">
+                        {formatCurrency(sale.totalAmount)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setSaleToDelete(sale)}
+                        className="p-1.5 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                        title={t('statistics.deleteSaleTooltip')}
+                        aria-label={t('statistics.deleteSaleTooltip')}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -962,6 +1034,80 @@ export default function StatisticsScreen({ onClose }) {
               <button
                 type="button"
                 onClick={handleDeleteEvent}
+                className="flex-1 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs active:scale-95 transition-all cursor-pointer"
+              >
+                {t('common.delete')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* DELETE SALE CONFIRMATION MODAL */}
+      {saleToDelete && (
+        <div className="fixed inset-0 z-[150] flex items-center justify-center p-4">
+          <div
+            className="fixed inset-0 bg-black/40 backdrop-blur-xs animate-fade-in"
+            onClick={() => setSaleToDelete(null)}
+          />
+          <div className="relative bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-zinc-200 animate-scale-in z-10 flex flex-col gap-3">
+            <div>
+              <h3 className="text-base font-semibold text-zinc-900">
+                {t('statistics.deleteSaleModalTitle')}
+              </h3>
+              <p className="text-xs text-zinc-500 mt-1 leading-relaxed">
+                {t('statistics.deleteSaleModalDesc')} (
+                {formatCurrency(saleToDelete.totalAmount)})
+              </p>
+            </div>
+
+            <div className="flex gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setSaleToDelete(null)}
+                className="flex-1 py-2.5 px-4 rounded-xl border border-zinc-200 text-zinc-700 font-semibold text-xs hover:bg-zinc-50 active:scale-95 transition-all cursor-pointer"
+              >
+                {t('common.cancel')}
+              </button>
+              <button
+                type="button"
+                onClick={handleDeleteSale}
+                className="flex-1 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs active:scale-95 transition-all cursor-pointer"
+              >
+                {t('common.delete')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* CLEAR ALL STATISTICS CONFIRMATION MODAL */}
+      {isClearStatsModalOpen && (
+        <div className="fixed inset-0 z-[150] flex items-center justify-center p-4">
+          <div
+            className="fixed inset-0 bg-black/40 backdrop-blur-xs animate-fade-in"
+            onClick={() => setIsClearStatsModalOpen(false)}
+          />
+          <div className="relative bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-zinc-200 animate-scale-in z-10 flex flex-col gap-3">
+            <div>
+              <h3 className="text-base font-semibold text-zinc-900">
+                {t('statistics.clearAllModalTitle')}
+              </h3>
+              <p className="text-xs text-zinc-500 mt-1 leading-relaxed">
+                {t('statistics.clearAllModalDesc')}
+              </p>
+            </div>
+
+            <div className="flex gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setIsClearStatsModalOpen(false)}
+                className="flex-1 py-2.5 px-4 rounded-xl border border-zinc-200 text-zinc-700 font-semibold text-xs hover:bg-zinc-50 active:scale-95 transition-all cursor-pointer"
+              >
+                {t('common.cancel')}
+              </button>
+              <button
+                type="button"
+                onClick={handleClearAllStatistics}
                 className="flex-1 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs active:scale-95 transition-all cursor-pointer"
               >
                 {t('common.delete')}

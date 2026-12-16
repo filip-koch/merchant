@@ -120,7 +120,7 @@ function PosApp() {
             <img
               src={settings.logo}
               alt={settings.businessName || 'Logo'}
-              className="w-8 h-8 rounded-lg object-cover border border-zinc-200/80 shadow-sm shrink-0 bg-white"
+              className="w-8 h-8 rounded-lg object-cover shrink-0"
             />
           ) : (
             <div className="w-8 h-8 rounded-lg bg-black flex items-center justify-center text-white font-black text-sm select-none shadow-sm shrink-0">

@@ -42,6 +42,11 @@ export function getDbConnection() {
       dbInstance.onversionchange = () => {
         dbInstance.close()
         dbInstance = null
+        dbOpenPromise = null
+      }
+      dbInstance.onclose = () => {
+        dbInstance = null
+        dbOpenPromise = null
       }
       resolve(dbInstance)
     }

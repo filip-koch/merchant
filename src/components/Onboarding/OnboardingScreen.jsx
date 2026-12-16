@@ -78,7 +78,7 @@ export default function OnboardingScreen() {
 
     const cleanName = shopName.trim()
     if (!cleanName) {
-      setCreateError(t('eventModal.missingName'))
+      setCreateError(t('onboarding.missingName'))
       return
     }
 
@@ -121,8 +121,12 @@ export default function OnboardingScreen() {
     const file = e.target.files?.[0]
     if (!file) return
 
-    if (!file.name.endsWith('.json')) {
+    if (
+      !file.name.toLowerCase().endsWith('.json') &&
+      file.type !== 'application/json'
+    ) {
       setImportError(t('backup.importError'))
+      e.target.value = ''
       return
     }
 
@@ -230,7 +234,7 @@ export default function OnboardingScreen() {
             }`}
           >
             <Store size={14} />
-            {t('eventModal.newTitle')}
+            {t('onboarding.createTab')}
           </button>
           <button
             type="button"
@@ -444,7 +448,7 @@ export default function OnboardingScreen() {
                 <div className="flex items-center gap-2 text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-xl p-3">
                   <CheckCircle2 size={18} />
                   <span className="text-xs font-bold">
-                    {t('backup.importSuccess')}
+                    {t('backup.previewReady')}
                   </span>
                 </div>
                 <div className="text-xs text-zinc-700 flex flex-col gap-1 mt-1 pl-6">

@@ -4,13 +4,16 @@ import {
   loadMerchantData,
   initializeMerchantInstance,
   saveMerchantSettings,
-  saveMerchantProducts,
+  saveMerchantProduct,
+  deleteMerchantProduct,
   addMerchantEvent,
   updateMerchantEvent,
   deleteMerchantEvent,
   addMerchantEventExpense,
   deleteMerchantEventExpense,
   addMerchantSale,
+  deleteMerchantSale,
+  clearMerchantStatistics,
   exportMerchantBackup,
   importMerchantBackup,
   deleteMerchantInstance,
@@ -28,6 +31,7 @@ export function MerchantProvider({ children }) {
     bankId: '',
     logo: '',
     currency: 'CZK',
+    language: 'cs',
   })
   const [products, setProducts] = useState([])
   const [events, setEvents] = useState([])
@@ -84,52 +88,46 @@ export function MerchantProvider({ children }) {
   }, [])
 
   const updateSettings = useCallback(async (newSettings) => {
-    const saved = await saveMerchantSettings(newSettings)
-    setSettings(saved)
-    setInstance((prev) =>
-      prev ? { ...prev, name: saved.businessName, updatedAt: Date.now() } : null
-    )
-    return saved
+    const { settings: savedSettings, instance: savedInstance } =
+      await saveMerchantSettings(newSettings)
+    setSettings(savedSettings)
+    if (savedInstance) {
+      setInstance(savedInstance)
+    }
+    return savedSettings
   }, [])
 
-  const addProduct = useCallback(
-    async (rawProduct) => {
-      const newProduct = {
-        id: `prod-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        name: rawProduct.name.trim(),
-        price: Number(rawProduct.price),
-        script: rawProduct.script ? rawProduct.script.trim() : '',
-        createdAt: Date.now(),
-      }
-      const updated = [...products, newProduct]
-      const saved = await saveMerchantProducts(updated)
-      setProducts(saved)
-      return newProduct
-    },
-    [products]
-  )
+  const addProduct = useCallback(async (rawProduct) => {
+    const newProduct = {
+      id: `prod-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      name: rawProduct.name.trim(),
+      price: Number(rawProduct.price),
+      script: rawProduct.script ? rawProduct.script.trim() : '',
+      createdAt: Date.now(),
+    }
+    const saved = await saveMerchantProduct(newProduct)
+    setProducts(saved)
+    return saved.find((p) => p.id === newProduct.id) || newProduct
+  }, [])
 
   const updateProduct = useCallback(
     async (id, updates) => {
-      const updated = products.map((p) =>
-        p.id === id ? { ...p, ...updates } : p
-      )
-      const saved = await saveMerchantProducts(updated)
+      const existing = products.find((p) => p.id === id)
+      const nextProduct = existing
+        ? { ...existing, ...updates, id }
+        : { ...updates, id }
+      const saved = await saveMerchantProduct(nextProduct)
       setProducts(saved)
       return saved
     },
     [products]
   )
 
-  const deleteProduct = useCallback(
-    async (id) => {
-      const updated = products.filter((p) => p.id !== id)
-      const saved = await saveMerchantProducts(updated)
-      setProducts(saved)
-      return saved
-    },
-    [products]
-  )
+  const deleteProduct = useCallback(async (id) => {
+    const saved = await deleteMerchantProduct(id)
+    setProducts(saved)
+    return saved
+  }, [])
 
   const addEvent = useCallback(async (rawEvent) => {
     const { newEvent, allEvents } = await addMerchantEvent(rawEvent)
@@ -138,9 +136,9 @@ export function MerchantProvider({ children }) {
   }, [])
 
   const updateEvent = useCallback(async (id, updates) => {
-    const updated = await updateMerchantEvent(id, updates)
-    setEvents(updated)
-    return updated
+    const { updatedEvent, allEvents } = await updateMerchantEvent(id, updates)
+    setEvents(allEvents)
+    return updatedEvent
   }, [])
 
   const deleteEvent = useCallback(async (id) => {
@@ -169,6 +167,18 @@ export function MerchantProvider({ children }) {
     const { newSale, allSales } = await addMerchantSale(rawSale)
     setSales(allSales)
     return newSale
+  }, [])
+
+  const deleteSale = useCallback(async (saleId) => {
+    const nextSales = await deleteMerchantSale(saleId)
+    setSales(nextSales)
+    return nextSales
+  }, [])
+
+  const clearStatistics = useCallback(async () => {
+    await clearMerchantStatistics()
+    setEvents([])
+    setSales([])
   }, [])
 
   const initializeInstance = useCallback(async (initParams) => {
@@ -205,19 +215,8 @@ export function MerchantProvider({ children }) {
     }
   }, [])
 
-  const exportInstance = useCallback(async () => {
-    const backup = await exportMerchantBackup()
-    // Trigger browser file download
-    const blob = new Blob([backup.jsonString], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = backup.filename
-    document.body.appendChild(anchor)
-    anchor.click()
-    document.body.removeChild(anchor)
-    URL.revokeObjectURL(url)
-    return backup
+  const exportInstance = useCallback(async (options = {}) => {
+    return exportMerchantBackup(options)
   }, [])
 
   const deleteInstance = useCallback(async () => {
@@ -231,6 +230,7 @@ export function MerchantProvider({ children }) {
         bankId: '',
         logo: '',
         currency: 'CZK',
+        language: 'cs',
       })
       setProducts([])
       setEvents([])
@@ -262,6 +262,8 @@ export function MerchantProvider({ children }) {
     addEventExpense,
     deleteEventExpense,
     recordSale,
+    deleteSale,
+    clearStatistics,
     initializeInstance,
     importInstance,
     exportInstance,

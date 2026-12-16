@@ -172,6 +172,7 @@ export async function initializeMerchantInstance({
   name,
   accountNumber = '',
   bankId = '',
+  logo = '',
   language = 'cs',
   includeSampleProducts = true,
 }) {
@@ -180,6 +181,7 @@ export async function initializeMerchantInstance({
     businessName: safeName,
     accountNumber,
     bankId,
+    logo,
     language,
   })
 
@@ -495,11 +497,37 @@ export async function recordMerchantSale(saleData) {
 export const addMerchantSale = recordMerchantSale
 
 /**
+ * Deletes a single sale record from IndexedDB.
+ *
+ * @param {string} saleId
+ * @returns {Promise<Array<object>>} Updated sales array
+ */
+export async function deleteMerchantSale(saleId) {
+  const currentSales = (await idbGet(KEYS.SALES)) || []
+  const nextSales = currentSales.filter((s) => s.id !== saleId)
+
+  await idbSet(KEYS.SALES, nextSales)
+  return nextSales
+}
+
+/**
+ * Clears all recorded events and sales (statistics) while preserving
+ * merchant instance, settings, and product catalog.
+ *
+ * @returns {Promise<{ events: Array<object>, sales: Array<object> }>}
+ */
+export async function clearMerchantStatistics() {
+  await idbSet(KEYS.EVENTS, [])
+  await idbSet(KEYS.SALES, [])
+  return { events: [], sales: [] }
+}
+
+/**
  * Exports complete merchant payload for backup.
  *
  * @returns {Promise<{ jsonString: string, filename: string, backup: object }>}
  */
-export async function exportMerchantBackup() {
+export async function exportMerchantBackup({ download = true } = {}) {
   const data = await loadMerchantData()
 
   const backup = {
@@ -528,8 +556,8 @@ export async function exportMerchantBackup() {
   const dateStr = new Date().toISOString().slice(0, 10)
   const filename = `${safeName}_backup_${dateStr}.json`
 
-  // Trigger browser file download if in DOM environment
-  if (typeof document !== 'undefined') {
+  // Trigger browser file download if in DOM environment and download is enabled
+  if (download && typeof document !== 'undefined') {
     try {
       const blob = new Blob([jsonString], { type: 'application/json' })
       const url = URL.createObjectURL(blob)

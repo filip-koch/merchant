@@ -90,5 +90,30 @@ describe('qr-paygen handler', () => {
 
     assert.ok(svg.includes('<!-- Center Logo Badge -->'))
     assert.ok(svg.includes(dummyLogo))
+
+    // Verify no QR modules are drawn inside the center logo badge area
+    const rectMatch = svg.match(
+      /<!-- Center Logo Badge -->\s*<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/
+    )
+    assert.ok(rectMatch)
+    const bx = parseFloat(rectMatch[1])
+    const by = parseFloat(rectMatch[2])
+    const bw = parseFloat(rectMatch[3])
+    const bh = parseFloat(rectMatch[4])
+
+    const pathMatch = svg.match(/<!-- QR Code Modules -->\s*<path d="([^"]+)"/)
+    assert.ok(pathMatch)
+    const moduleCoords = [...pathMatch[1].matchAll(/M([\d.]+),([\d.]+)h/g)]
+    for (const m of moduleCoords) {
+      const mx = parseFloat(m[1])
+      const my = parseFloat(m[2])
+      const insideX = mx >= bx + 0.1 && mx < bx + bw - 0.1
+      const insideY = my >= by + 0.1 && my < by + bh - 0.1
+      assert.equal(
+        insideX && insideY,
+        false,
+        `Module at (${mx}, ${my}) overlaps logo cutout (${bx}, ${by}, ${bw}x${bh})`
+      )
+    }
   })
 })

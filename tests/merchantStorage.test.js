@@ -12,6 +12,8 @@ import {
   addMerchantEventExpense,
   deleteMerchantEventExpense,
   recordMerchantSale,
+  deleteMerchantSale,
+  clearMerchantStatistics,
   exportMerchantBackup,
   importMerchantBackup,
   deleteMerchantInstance,
@@ -114,11 +116,15 @@ describe('merchantStorage', () => {
     globalThis.localStorage.clear()
   })
 
-  it('initializes a new merchant instance with settings and sample items', async () => {
+  it('initializes a new merchant instance with settings, logo, language, and sample items', async () => {
+    const sampleLogo =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
     const res = await initializeMerchantInstance({
       name: 'Stánek Slunce',
       accountNumber: '19-1234567890',
       bankId: '0800',
+      logo: sampleLogo,
+      language: 'en',
       includeSampleProducts: true,
     })
 
@@ -126,10 +132,14 @@ describe('merchantStorage', () => {
     assert.equal(res.instance.isInitialized, true)
     assert.equal(res.settings.accountNumber, '19-1234567890')
     assert.equal(res.settings.bankId, '0800')
+    assert.equal(res.settings.logo, sampleLogo)
+    assert.equal(res.settings.language, 'en')
     assert.ok(res.products.length > 0)
 
     const loaded = await loadMerchantData()
     assert.equal(loaded.instance?.name, 'Stánek Slunce')
+    assert.equal(loaded.settings.logo, sampleLogo)
+    assert.equal(loaded.settings.language, 'en')
     assert.equal(loaded.products.length, res.products.length)
     assert.equal(loaded.events.length, 0)
     assert.equal(loaded.sales.length, 0)
@@ -250,6 +260,35 @@ describe('merchantStorage', () => {
     const loaded = await loadMerchantData()
     assert.equal(loaded.sales.length, 1)
     assert.equal(loaded.sales[0].items[0].name, 'Položka A')
+
+    // Delete sale
+    const remaining = await deleteMerchantSale(createdSale.id)
+    assert.equal(remaining.length, 0)
+    const afterDelete = await loadMerchantData()
+    assert.equal(afterDelete.sales.length, 0)
+  })
+
+  it('clears all statistics (events and sales) while preserving settings and products', async () => {
+    await initializeMerchantInstance({
+      name: 'Keep Store',
+      includeSampleProducts: false,
+    })
+    await saveMerchantProduct({ id: 'p-keep', name: 'Samolepka', price: 30 })
+    await addMerchantEvent({
+      name: 'Con 2026',
+      startDateTime: '2026-08-01T10:00:00.000Z',
+      endDateTime: '2026-08-01T20:00:00.000Z',
+    })
+    await recordMerchantSale({ totalAmount: 30, paymentType: 'cash' })
+
+    await clearMerchantStatistics()
+
+    const loaded = await loadMerchantData()
+    assert.equal(loaded.events.length, 0)
+    assert.equal(loaded.sales.length, 0)
+    assert.equal(loaded.instance.name, 'Keep Store')
+    assert.equal(loaded.products.length, 1)
+    assert.equal(loaded.products[0].name, 'Samolepka')
   })
 
   it('exports merchant backup as valid JSON structure with events and sales', async () => {

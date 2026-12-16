@@ -18,6 +18,7 @@ export default function PaymentModal({
   const [paymentSuccess, setPaymentSuccess] = useState(false)
   const [finalAmount] = useState(amount)
   const timerRef = useRef(null)
+  const closeTimeoutRef = useRef(null)
 
   // Resolve IBAN from bank credentials
   const iban = useMemo(() => {
@@ -73,13 +74,14 @@ export default function PaymentModal({
 
     onConfirm()
 
-    setTimeout(() => {
+    closeTimeoutRef.current = setTimeout(() => {
       onClose()
     }, 2500)
   }, [onConfirm, onClose])
 
   const handleCancel = () => {
     if (timerRef.current) clearInterval(timerRef.current)
+    if (closeTimeoutRef.current) clearTimeout(closeTimeoutRef.current)
     onClose()
   }
 
@@ -110,7 +112,7 @@ export default function PaymentModal({
   useEffect(() => {
     if (type === 'cash' && !paymentSuccess) {
       const startTime = Date.now()
-      const duration = 12000 // 10 seconds in ms
+      const duration = 10000 // 10 seconds in ms
 
       timerRef.current = setInterval(() => {
         const elapsed = Date.now() - startTime
@@ -129,6 +131,12 @@ export default function PaymentModal({
       if (timerRef.current) clearInterval(timerRef.current)
     }
   }, [type, paymentSuccess, handleConfirm])
+
+  useEffect(() => {
+    return () => {
+      if (closeTimeoutRef.current) clearTimeout(closeTimeoutRef.current)
+    }
+  }, [])
 
   return (
     <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center p-4 z-[100] animate-fade-in select-none">

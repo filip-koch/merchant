@@ -46,7 +46,7 @@ export default function ProductsSettingsSection({
     const price = parseFloat(newItemPrice)
 
     if (!name) {
-      setError(t('eventModal.missingName'))
+      setError(t('products.missingName'))
       return
     }
 
@@ -55,28 +55,32 @@ export default function ProductsSettingsSection({
       return
     }
 
-    triggerHaptic(15)
+    try {
+      triggerHaptic(15)
 
-    if (editingProductId && onUpdateProduct) {
-      await onUpdateProduct(editingProductId, {
-        name,
-        price,
-        script: showScriptField ? newItemScript.trim() : '',
-      })
-      setEditingProductId(null)
-    } else {
-      await onAddProduct({
-        name,
-        price,
-        script: showScriptField ? newItemScript.trim() : '',
-      })
+      if (editingProductId && onUpdateProduct) {
+        await onUpdateProduct(editingProductId, {
+          name,
+          price,
+          script: showScriptField ? newItemScript.trim() : '',
+        })
+        setEditingProductId(null)
+      } else {
+        await onAddProduct({
+          name,
+          price,
+          script: showScriptField ? newItemScript.trim() : '',
+        })
+      }
+
+      // Reset form
+      setNewItemName('')
+      setNewItemPrice('')
+      setNewItemScript('')
+      setShowScriptField(false)
+    } catch (err) {
+      setError(err.message || t('common.error'))
     }
-
-    // Reset form
-    setNewItemName('')
-    setNewItemPrice('')
-    setNewItemScript('')
-    setShowScriptField(false)
   }
 
   const handleDelete = async (id) => {

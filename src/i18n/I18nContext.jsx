@@ -1,4 +1,4 @@
-import { useMemo, useCallback } from 'react'
+import { useMemo, useCallback, useEffect } from 'react'
 import { translations } from './translations.js'
 import { useMerchant } from '../context/useMerchant.js'
 import { I18nContext } from './I18nContextObject.js'
@@ -26,6 +26,12 @@ export function I18nProvider({ children }) {
 
   const language = settings?.language === 'en' ? 'en' : 'cs'
   const locale = language === 'en' ? 'en-US' : 'cs-CZ'
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = language
+    }
+  }, [language])
 
   const setLanguage = useCallback(
     async (newLang) => {

@@ -21,9 +21,11 @@ export default function CartDrawer({
   const { t, formatCurrency } = useI18n()
   const [isOpen, setIsOpen] = useState(false)
 
+  const isDrawerOpen = isOpen && cart.length > 0
+
   // Handle status bar blending when cart drawer is expanded (blurred backdrop active)
   useEffect(() => {
-    if (isOpen) {
+    if (isDrawerOpen) {
       let meta = document.getElementById('dynamic-theme-color')
       if (!meta) {
         meta = document.createElement('meta')
@@ -51,12 +53,15 @@ export default function CartDrawer({
       document.documentElement.classList.remove('modal-open')
       document.body.classList.remove('modal-open')
     }
-  }, [isOpen])
+  }, [isDrawerOpen])
 
   const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0)
   const totalPrice = cart.reduce((sum, item) => sum + getItemTotal(item), 0)
 
   if (cart.length === 0) {
+    if (isOpen) {
+      setIsOpen(false)
+    }
     return (
       <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-zinc-100 pt-4 px-6 flex justify-center items-center gap-2 text-zinc-400 text-sm font-medium z-40 select-none shadow-[0_-4px_12px_rgba(0,0,0,0.03)] pb-safe animate-slide-up">
         <ShoppingBag size={18} strokeWidth={2} />
